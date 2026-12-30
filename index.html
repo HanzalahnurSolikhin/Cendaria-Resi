@@ -19,7 +19,7 @@ canvas{display:block;width:100%;height:auto;border:1px solid #d9e2e8;border-radi
 <div class="grid">
 <section class="card"><h2>1. Pilih PDF resi</h2>
 <div id="drop" class="drop"><strong>Tarik file PDF ke sini</strong><div class="muted">Atau pilih beberapa file sekaligus</div><button id="pick" type="button">Pilih PDF</button><input id="input" type="file" accept=".pdf,application/pdf" multiple hidden></div>
-<div id="totals" class="summary" role="status">0 file · 0 halaman sumber · 0 lembar hasil</div><div id="gallery" class="gallery"></div><ul id="files" class="files"></ul><div class="actions"><span id="count" class="muted">Belum ada file</span><button id="clear" class="mini" hidden>Hapus semua</button></div>
+<p class="muted">Nama file atau ID resi yang sama akan dilewati. File yang sudah ada tetap disimpan.</p><div id="totals" class="summary" role="status">0 file · 0 halaman sumber · 0 lembar hasil</div><div id="gallery" class="gallery"></div><ul id="files" class="files"></ul><div class="actions"><span id="count" class="muted">Belum ada file</span><button id="clear" class="mini" hidden>Hapus semua</button></div>
 <div class="layout"><div class="paper" aria-label="Contoh enam resi pada A4"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><p class="muted">Hasil A4 landscape, 3 kolom × 2 baris. Urutan dari kiri ke kanan.</p></div>
 <div id="sourcePanel" class="hidden"><h2>Pratinjau area potong</h2><select id="sourceSelect" aria-label="Pilih PDF untuk pratinjau"></select><div class="actions" style="margin:8px 0"><button id="sourcePrev">‹</button><span id="sourcePage" class="muted"></span><button id="sourceNext">›</button></div><canvas id="sourceCanvas"></canvas><p class="muted">Garis hijau menunjukkan area yang dipakai. Sesuaikan potongan jika ada bagian resi terlewat.</p></div></section>
 <section class="card"><h2>2. Atur potongan</h2>
@@ -70,18 +70,63 @@ function refresh(){
  files.forEach((f,i)=>{
   const li=document.createElement('li'),name=document.createElement('span');name.className='name';name.textContent=f.name;li.append(name);
   for(const [label,fn,disabled] of [['↑',()=>{[files[i-1],files[i]]=[files[i],files[i-1]]},i===0],['↓',()=>{[files[i+1],files[i]]=[files[i],files[i+1]]},i===files.length-1],['×',()=>files.splice(i,1),false]]){
-   const b=document.createElement('button');b.className='mini';b.textContent=label;b.disabled=disabled||busy;b.onclick=()=>{fn();invalidate();refresh();status('Urutan file diperbarui.')};li.append(b)
+   const b=document.createElement('button');b.className='mini';b.textContent=label;b.disabled=disabled||busy||adding;b.onclick=()=>{fn();invalidate();refresh();status('Urutan file diperbarui.')};li.append(b)
   }$('files').append(li)
  });
- scanGallery();$('count').textContent=files.length?files.length+' file PDF':'Belum ada file';$('clear').hidden=!files.length;$('make').disabled=!files.length||busy;syncSources();
+ scanGallery();$('count').textContent=files.length?files.length+' file PDF':'Belum ada file';$('clear').hidden=!files.length;$('make').disabled=!files.length||busy||adding;syncSources();
 }
-function add(list){if(busy)return;let rejected=0;for(const f of list){if(!/\.pdf$/i.test(f.name)){rejected++;continue}if(!files.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))files.push(f)}invalidate();refresh();status(rejected?'File selain PDF dilewati.':'File siap diproses.')}
+
+let adding=false;
+const idCache=new WeakMap(),knownIds=new WeakMap();
+const fileNameKey=f=>f.name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+function extractTrackingIds(text){
+ const ids=new Set(),upper=text.toUpperCase();
+ for(const m of upper.matchAll(/\bSPXID[A-Z0-9]{8,25}\b/g))ids.add(m[0]);
+ for(const m of upper.matchAll(/(?:NO\.?\s*RESI|NOMOR\s*RESI|TRACKING\s*(?:NO|NUMBER|ID)|RESI\s*(?:NO|ID))\s*[:.]?\s*([A-Z0-9]{10,30})\b/g)){
+  if(/[A-Z]/.test(m[1])&&/[0-9]/.test(m[1]))ids.add(m[1]);
+ }
+ return ids
+}
+async function trackingIds(f){
+ if(!idCache.has(f))idCache.set(f,(async()=>{
+  const lib=await engine();
+  if(!sourceDocs.has(f))sourceDocs.set(f,lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise);
+  const doc=await sourceDocs.get(f),ids=extractTrackingIds(f.name);
+  for(let n=1;n<=doc.numPages;n++){
+   const page=await doc.getPage(n),content=await page.getTextContent();
+   const found=extractTrackingIds(content.items.map(x=>x.str||'').join(' '));
+   found.forEach(id=>ids.add(id));
+  }
+  return ids
+ })());
+ return idCache.get(f)
+}
+async function add(list){
+ if(busy||adding)return;
+ adding=true;$('pick').disabled=true;$('make').disabled=true;$('clear').disabled=true;
+ const names=new Set(files.map(fileNameKey)),ids=new Set();
+ files.forEach(f=>(knownIds.get(f)||[]).forEach(id=>ids.add(id)));
+ let skipped=0,invalid=0,unchecked=0,added=0;
+ try{
+  for(const f of Array.from(list)){
+   if(!/\.pdf$/i.test(f.name)){invalid++;continue}
+   if(names.has(fileNameKey(f))){skipped++;continue}
+   let found=new Set();
+   try{found=await trackingIds(f)}catch(e){unchecked++}
+   if([...found].some(id=>ids.has(id))){skipped++;continue}
+   files.push(f);knownIds.set(f,found);names.add(fileNameKey(f));found.forEach(id=>ids.add(id));added++;
+  }
+ }finally{
+  adding=false;$('pick').disabled=false;$('clear').disabled=false;invalidate();refresh();
+  status(added+' file ditambahkan, '+skipped+' duplikat dilewati.'+(invalid?' '+invalid+' bukan PDF.':'')+(unchecked?' '+unchecked+' file gagal diperiksa ID-nya, diperiksa berdasarkan nama saja.':''));
+ }
+}
 $('pick').onclick=e=>{e.stopPropagation();$('input').click()};$('drop').onclick=()=>$('input').click();
 $('input').onchange=e=>{add(e.target.files);e.target.value=''};
 for(const ev of ['dragenter','dragover'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')});
 for(const ev of ['dragleave','drop'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')});
 $('drop').addEventListener('drop',e=>add(e.dataTransfer.files));
-$('clear').onclick=()=>{files=[];invalidate();refresh();status('Daftar dikosongkan.')};
+$('clear').onclick=()=>{if(adding||busy)return;files=[];invalidate();refresh();status('Daftar dikosongkan.')};
 $('mode').onchange=()=>{refreshSource();$('custom').hidden=$('mode').value!=='custom';$('hint').textContent=hints[$('mode').value];invalidate()};
 for(const id of ['left','top','right','bottom','guides','gap','ml','mr','mt','mb'])$(id).onchange=()=>{invalidate();refreshSource();updateSize()};
 function cropFor(page){
@@ -101,7 +146,7 @@ function cropFor(page){
  return {bounds:{left,right,bottom,top},width:right-left,height:top-bottom,rot}
 }
 async function makePdf(){
- if(busy||!files.length)return;busy=true;refresh();$('pick').disabled=true;$('clear').disabled=true;
+ if(busy||adding||!files.length)return;busy=true;refresh();$('pick').disabled=true;$('clear').disabled=true;
  try{
   const {PDFDocument,degrees, rgb}=PDFLib;
   const mm=72/25.4,g=Number($('gap').value);
