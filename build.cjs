@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path');
+const modules=process.env.CENDARIA_MODULES || 'node_modules';
+const read=p=>fs.readFileSync(path.join(modules,p));
+const html=fs.readFileSync('template.html','utf8');
+const lib=read('pdf-lib/dist/pdf-lib.min.js').toString('utf8');
+const pdf=read('pdfjs-dist/legacy/build/pdf.min.mjs').toString('base64');
+const worker=read('pdfjs-dist/legacy/build/pdf.worker.min.mjs').toString('base64');
+const output=html.replace('/*PDFLIB*/',()=>lib).replace(/<script>\r?\nconst \$=/,()=>'<script>\nconst PDFJS_B64="'+pdf+'", WORKER_B64="'+worker+'";\nconst $=');
+if(!output.includes('const PDFJS_B64='))throw Error('Preview engine insertion failed');
+fs.writeFileSync('index.html',output);
