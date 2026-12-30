@@ -6,26 +6,36 @@
 <title>Cendaria Resi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#172b3a;font:16px/1.5 system-ui,Segoe UI,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 48px}header{margin-bottom:24px}.tag{color:#087e78;font-weight:700;font-size:12px;letter-spacing:1.7px}h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:8px 0}p{margin:6px 0;color:#526575}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.card{background:white;border:1px solid #d9e2e8;border-radius:18px;padding:22px;min-width:0}h2{font-size:20px;margin:0 0 12px}button,select,input{font:inherit}button,select,input[type=number]{border:1px solid #c7d5dd;border-radius:9px;background:white;color:#172b3a;padding:9px 12px}button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}button.primary{background:#087e78;color:white;border-color:#087e78;width:100%;padding:13px;margin-top:12px}button:hover:not(:disabled){filter:brightness(.95)}.drop{border:2px dashed #83b8b4;border-radius:13px;background:#f1faf8;padding:25px 12px;text-align:center;cursor:pointer}.drop.over{background:#d7f2ed}.drop strong{display:block}.drop button{margin-top:10px}.muted,small{font-size:13px;color:#526575}.files{list-style:none;padding:0;margin:12px 0;max-height:300px;overflow:auto}.files li{display:flex;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid #e4ebef}.name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}.mini{padding:4px 8px;font-size:13px}.field{margin:13px 0}.field label{display:block;font-size:14px;font-weight:650;margin-bottom:5px}select{width:100%}.four{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.four input{width:100%}.check{display:flex;align-items:center;gap:8px;font-size:14px}.paper{aspect-ratio:297/210;width:130px;border:1px solid #b6c8d2;background:white;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px;padding:6px;box-shadow:0 2px 8px #23384915}.paper span{border:1px dashed #6e9c9a;background:#eaf6f4;display:grid;place-items:center;font-size:12px;color:#087e78}.layout{display:flex;align-items:center;gap:18px;margin-top:18px}.preview{margin-top:18px}iframe{width:100%;height:65vh;border:1px solid #d9e2e8;border-radius:10px;background:#edf1f4}.status{font-size:14px;margin-top:9px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap}.error{color:#a32c20}.hidden,[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:20px 12px}.card{padding:16px}}
-canvas{display:block;width:100%;height:auto;border:1px solid #d9e2e8;border-radius:8px;background:white}.layout .paper{width:150px;flex-shrink:0}</style>
+canvas{display:block;width:100%;height:auto;border:1px solid #d9e2e8;border-radius:8px;background:white}.layout .paper{width:150px;flex-shrink:0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin:12px 0}
+.thumb{padding:7px;text-align:left;min-width:0;background:#f6f9fa;overflow-wrap:anywhere;font-size:12px}
+.thumb canvas{width:100%;border-radius:4px;margin-bottom:5px}
+.thumb small{display:block}.help{font-size:14px}.help summary{cursor:pointer;font-weight:600;color:#087e78}
+.summary{background:#eaf6f4;padding:10px;border-radius:9px;font-weight:600;margin-top:10px}
+</style>
 </head>
 <body><main>
 <header><div class="tag">ALAT CETAK</div><h1>Cendaria Resi</h1><p>Gabungkan resi menjadi enam potongan per lembar A4 landscape. Semua file diproses di browser perangkat ini.</p></header>
 <div class="grid">
 <section class="card"><h2>1. Pilih PDF resi</h2>
 <div id="drop" class="drop"><strong>Tarik file PDF ke sini</strong><div class="muted">Atau pilih beberapa file sekaligus</div><button id="pick" type="button">Pilih PDF</button><input id="input" type="file" accept=".pdf,application/pdf" multiple hidden></div>
-<ul id="files" class="files"></ul><div class="actions"><span id="count" class="muted">Belum ada file</span><button id="clear" class="mini" hidden>Hapus semua</button></div>
+<div id="totals" class="summary" role="status">0 file · 0 halaman sumber · 0 lembar hasil</div><div id="gallery" class="gallery"></div><ul id="files" class="files"></ul><div class="actions"><span id="count" class="muted">Belum ada file</span><button id="clear" class="mini" hidden>Hapus semua</button></div>
 <div class="layout"><div class="paper" aria-label="Contoh enam resi pada A4"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div><p class="muted">Hasil A4 landscape, 3 kolom × 2 baris. Urutan dari kiri ke kanan.</p></div>
 <div id="sourcePanel" class="hidden"><h2>Pratinjau area potong</h2><select id="sourceSelect" aria-label="Pilih PDF untuk pratinjau"></select><div class="actions" style="margin:8px 0"><button id="sourcePrev">‹</button><span id="sourcePage" class="muted"></span><button id="sourceNext">›</button></div><canvas id="sourceCanvas"></canvas><p class="muted">Garis hijau menunjukkan area yang dipakai. Sesuaikan potongan jika ada bagian resi terlewat.</p></div></section>
 <section class="card"><h2>2. Atur potongan</h2>
 <div class="field"><label for="mode">Area resi pada PDF</label><select id="mode"><option value="auto">Otomatis (contoh Shopee)</option><option value="left">Kiri atas 50% × 68%</option><option value="full">Seluruh halaman</option><option value="custom">Atur sendiri</option></select></div>
-<p class="muted" id="hint">PDF mendatar dipotong ke kiri atas 50% lebar dan 68% tinggi. PDF tegak memakai seluruh halaman.</p>
+<details class="help" open><summary>Arti pilihan area resi</summary><p><b>Otomatis</b> memakai kiri atas untuk PDF mendatar dan seluruh halaman untuk PDF tegak. Cocok sebagai awal untuk contoh Shopee Anda.</p><p><b>Kiri atas 50% × 68%</b> selalu mengambil separuh lebar dan 68% tinggi dari sudut kiri atas. Pilih jika bagian resi memang di sana.</p><p><b>Seluruh halaman</b> memakai semua isi halaman. Cocok untuk PDF yang sudah berisi satu resi saja.</p><p><b>Atur sendiri</b> menentukan persentase yang dibuang dari tiap sisi. Contoh potong kanan 50% berarti separuh kanan dibuang.</p></details><p class="muted" id="hint">PDF mendatar dipotong ke kiri atas 50% lebar dan 68% tinggi. PDF tegak memakai seluruh halaman.</p>
 <div id="custom" class="four" hidden>
 <div class="field"><label for="left">Potong kiri (%)</label><input id="left" type="number" min="0" max="95" value="0"></div>
 <div class="field"><label for="top">Potong atas (%)</label><input id="top" type="number" min="0" max="95" value="0"></div>
 <div class="field"><label for="right">Potong kanan (%)</label><input id="right" type="number" min="0" max="95" value="50"></div>
 <div class="field"><label for="bottom">Potong bawah (%)</label><input id="bottom" type="number" min="0" max="95" value="32"></div></div>
 <div class="field"><label class="check"><input type="checkbox" id="guides" checked> Garis bantu potong</label></div>
-<div class="field"><label>Margin kertas</label><p>10 mm di kiri, kanan, atas, dan bawah.</p></div><div class="field"><label for="gap">Jarak antar kotak resi (mm)</label><input id="gap" type="number" min="0" max="10" step="0.5" value="3" style="width:100%"></div><p class="muted">Dengan jarak 3 mm, setiap kotak sekitar 90,3 × 93,5 mm. Resi diperbesar atau diperkecil secara proporsional agar muat.</p>
+<div class="field"><label>Margin kertas (mm)</label><div class="four">
+<div><label for="ml">Kiri</label><input id="ml" type="number" min="0" max="40" step="0.5" value="10"></div>
+<div><label for="mr">Kanan</label><input id="mr" type="number" min="0" max="40" step="0.5" value="10"></div>
+<div><label for="mt">Atas</label><input id="mt" type="number" min="0" max="40" step="0.5" value="10"></div>
+<div><label for="mb">Bawah</label><input id="mb" type="number" min="0" max="40" step="0.5" value="10"></div></div><p class="muted">Nilai awal 10 mm = 1 cm. Ubah sesuai kebutuhan printer.</p></div><div class="field"><label for="gap">Jarak antar kotak resi (mm)</label><input id="gap" type="number" min="0" max="10" step="0.5" value="3" style="width:100%"></div><p class="muted"><span id="sizeInfo">Ukuran kotak menyesuaikan margin dan jarak.</span> Resi disesuaikan secara proporsional agar muat.</p>
 <button class="primary" id="make" disabled>Buat PDF 6 resi per halaman</button>
 <div id="status" role="status" class="status muted">Pilih PDF untuk mulai.</div>
 </section></div>
@@ -46,7 +56,7 @@ function refresh(){
    const b=document.createElement('button');b.className='mini';b.textContent=label;b.disabled=disabled||busy;b.onclick=()=>{fn();invalidate();refresh();status('Urutan file diperbarui.')};li.append(b)
   }$('files').append(li)
  });
- $('count').textContent=files.length?files.length+' file PDF':'Belum ada file';$('clear').hidden=!files.length;$('make').disabled=!files.length||busy;syncSources();
+ scanGallery();$('count').textContent=files.length?files.length+' file PDF':'Belum ada file';$('clear').hidden=!files.length;$('make').disabled=!files.length||busy;syncSources();
 }
 function add(list){if(busy)return;let rejected=0;for(const f of list){if(!/\.pdf$/i.test(f.name)){rejected++;continue}if(!files.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified))files.push(f)}invalidate();refresh();status(rejected?'File selain PDF dilewati.':'File siap diproses.')}
 $('pick').onclick=e=>{e.stopPropagation();$('input').click()};$('drop').onclick=()=>$('input').click();
@@ -56,7 +66,7 @@ for(const ev of ['dragleave','drop'])$('drop').addEventListener(ev,e=>{e.prevent
 $('drop').addEventListener('drop',e=>add(e.dataTransfer.files));
 $('clear').onclick=()=>{files=[];invalidate();refresh();status('Daftar dikosongkan.')};
 $('mode').onchange=()=>{refreshSource();$('custom').hidden=$('mode').value!=='custom';$('hint').textContent=hints[$('mode').value];invalidate()};
-for(const id of ['left','top','right','bottom','guides','gap'])$(id).onchange=()=>{invalidate();refreshSource()};
+for(const id of ['left','top','right','bottom','guides','gap','ml','mr','mt','mb'])$(id).onchange=()=>{invalidate();refreshSource();updateSize()};
 function cropFor(page){
  const box=page.getCropBox(),rot=((page.getRotation().angle%360)+360)%360;
  if(![0,90,180,270].includes(rot))throw Error('Rotasi halaman tidak didukung.');
@@ -88,12 +98,14 @@ async function makePdf(){
    }
   }
   if(!labels.length)throw Error('PDF tidak memiliki halaman.');
-  const pw=297*mm,ph=210*mm,margin=10*mm,gap=g*mm;
-  const cw=(pw-2*margin-2*gap)/3,ch=(ph-2*margin-gap)/2;
+  const pw=297*mm,ph=210*mm,gap=g*mm;
+  const [ml,mr,mt,mb]=readMargins().map(v=>v*mm);
+  const cw=(pw-ml-mr-2*gap)/3,ch=(ph-mt-mb-gap)/2;
+  if(cw<=0||ch<=0)throw Error('Margin dan jarak terlalu besar.');
   let sheet;
   labels.forEach((item,i)=>{
    const slot=i%6;if(slot===0)sheet=out.addPage([pw,ph]);
-   const col=slot%3,row=Math.floor(slot/3),x=margin+col*(cw+gap),y=ph-margin-(row+1)*ch-row*gap;
+   const col=slot%3,row=Math.floor(slot/3),x=ml+col*(cw+gap),y=ph-mt-(row+1)*ch-row*gap;
    const {width:w,height:h,rot}=item,dw=rot%180?h:w,dh=rot%180?w:h;
    const s=Math.min(cw/dw,ch/dh),xx=x+(cw-dw*s)/2,yy=y+(ch-dh*s)/2;
    let dx=0,dy=0;
@@ -185,5 +197,49 @@ async function renderOutput(){
 $('outPrev').onclick=()=>{outIndex--;renderOutput().catch(()=>{})};
 $('outNext').onclick=()=>{outIndex++;renderOutput().catch(()=>{})};
 
+
+function readMargins(){
+ const a=['ml','mr','mt','mb'].map(id=>Number($(id).value));
+ if(a.some(v=>!Number.isFinite(v)||v<0||v>40))throw Error('Margin harus 0–40 mm.');
+ return a;
+}
+function updateSize(){
+ try{
+  const [l,r,t,b]=readMargins(),g=Number($('gap').value),w=(297-l-r-2*g)/3,h=(210-t-b-g)/2;
+  $('sizeInfo').textContent=w>0&&h>0&&g>=0&&g<=10?'Ukuran kotak '+w.toFixed(1)+' × '+h.toFixed(1)+' mm.':'Margin atau jarak tidak valid.';
+ }catch(e){$('sizeInfo').textContent=e.message}
+}
+let galleryToken=0;
+async function scanGallery(){
+ const token=++galleryToken, gallery=$('gallery');gallery.replaceChildren();
+ if(!files.length){$('totals').textContent='0 file · 0 halaman sumber · 0 lembar hasil';return}
+ const list=files.slice();let total=0,failed=0;
+ $('totals').textContent=list.length+' file · Menghitung halaman…';
+ const cards=list.map((f,i)=>{
+  const b=document.createElement('button');b.className='thumb';
+  const c=document.createElement('canvas'),n=document.createElement('span'),info=document.createElement('small');
+  n.textContent=f.name;info.textContent='Memuat…';b.append(c,n,info);
+  b.onclick=()=>{sourceIndex=i;sourcePage=1;$('sourceSelect').value=String(i);refreshSource();$('sourcePanel').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  gallery.append(b);return {c,info}
+ });
+ try{
+  const lib=await engine();
+  for(let i=0;i<list.length;i++){
+   if(token!==galleryToken)return;
+   try{
+    const f=list[i];
+    if(!sourceDocs.has(f))sourceDocs.set(f,lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise);
+    const doc=await sourceDocs.get(f);if(token!==galleryToken)return;
+    total+=doc.numPages;cards[i].info.textContent=doc.numPages+' halaman';
+    const page=await doc.getPage(1),base=page.getViewport({scale:1}),view=page.getViewport({scale:180/Math.max(base.width,base.height)});
+    const c=cards[i].c;c.width=Math.ceil(view.width);c.height=Math.ceil(view.height);
+    await page.render({canvas:c,canvasContext:c.getContext('2d'),viewport:view}).promise;
+   }catch(e){failed++;cards[i].info.textContent='Gagal membaca pratinjau'}
+   if(token===galleryToken)$('totals').textContent=list.length+' file · '+total+' halaman terbaca · '+Math.ceil(total/6)+' lembar hasil'+(failed?' · '+failed+' gagal dipratinjau':'');
+  }
+ }catch(e){if(token===galleryToken)$('totals').textContent=list.length+' file · Pratinjau tidak tersedia'}
+}
+updateSize();
 </script></body></html>
+
 
